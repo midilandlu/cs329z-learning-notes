@@ -1,0 +1,36 @@
+name: Sync fork with upstream
+
+# 每天台北時間 06:10（UTC 22:10）把這個 fork 的 main 跟上游
+# bohr109/cs329z-learning-notes 的 main 同步。
+# 用 GitHub 的 merge-upstream API：能快轉就快轉，必要時建立合併 commit，
+# 不會 force push，也不會覆蓋 fork 自己的 commit。
+# 只在這個 fork 執行；上游不會有這個檔案。
+
+on:
+  schedule:
+    - cron: "10 22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'midilandlu/cs329z-learning-notes'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge upstream main into fork main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          resp=$(gh api -X POST "repos/${GITHUB_REPOSITORY}/merge-upstream" -f branch=main)
+          echo "$resp"
+          echo "### Sync result" >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          echo "$resp" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
